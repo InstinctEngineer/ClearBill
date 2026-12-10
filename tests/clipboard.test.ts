@@ -44,6 +44,7 @@ test('a full block from Excel maps onto every column', () => {
     discount_reason: '',
     client_pays: true,
     applies_to_debt: false,
+    recurring: false,
   })
   assert.equal(rows[1].item_type, 'HARDWARE')
   assert.equal(rows[1].discount_reason, 'Volume')

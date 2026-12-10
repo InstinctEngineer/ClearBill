@@ -21,6 +21,7 @@ export interface RowDraft {
   discount_reason: string
   client_pays: boolean
   applies_to_debt: boolean
+  recurring: boolean
 }
 
 /** Every editable cell corresponds to one field of a row draft. */
@@ -40,6 +41,8 @@ export interface GridColumn {
   width: string
   /** Minimum pixels this column needs; summed to set the table's min-width. */
   minPx: number
+  /** Header tooltip, for a column whose label alone is not self-explanatory. */
+  hint?: string
   /** Column only renders when this feature is switched on. */
   feature?: 'debt'
 }
@@ -52,9 +55,13 @@ export const GRID_COLUMNS: readonly GridColumn[] = [
   { key: 'quantity', label: 'Qty', kind: 'number', width: 'w-16', minPx: 64 },
   { key: 'unit_rate', label: 'Rate', kind: 'number', width: 'w-24', minPx: 96 },
   { key: 'discount_percentage', label: 'Disc %', kind: 'number', width: 'w-20', minPx: 80 },
-  { key: 'discount_reason', label: 'Reason', kind: 'text', width: 'min-w-[9rem]', minPx: 144 },
+  { key: 'discount_reason', label: 'Reason', kind: 'text', width: 'min-w-[7.5rem]', minPx: 120 },
   { key: 'client_pays', label: 'Billed', kind: 'check', width: 'w-16', minPx: 64 },
   { key: 'applies_to_debt', label: 'Debt', kind: 'check', width: 'w-16', minPx: 64, feature: 'debt' },
+  {
+    key: 'recurring', label: 'Repeat', kind: 'check', width: 'w-16', minPx: 64,
+    hint: 'Add this item to every new invoice for this client',
+  },
 ]
 
 /** Width the Total and row-action columns occupy, pinned to the right edge. */
@@ -106,6 +113,7 @@ export function emptyDraft(
     discount_reason: defaults.discountReason,
     client_pays: defaults.clientPays,
     applies_to_debt: defaults.appliesToDebt,
+    recurring: false,
   }
 }
 
@@ -120,6 +128,7 @@ export function draftFromLineItem(item: LineItem): RowDraft {
     discount_reason: item.discount_reason ?? '',
     client_pays: item.client_pays !== false,
     applies_to_debt: Boolean(item.applies_to_debt),
+    recurring: Boolean(item.recurring),
   }
 }
 
@@ -170,6 +179,7 @@ export function draftToPayload(draft: RowDraft) {
     discount_reason: draft.discount_reason.trim() || null,
     client_pays: draft.client_pays,
     applies_to_debt: draft.applies_to_debt,
+    recurring: draft.recurring,
   }
 }
 

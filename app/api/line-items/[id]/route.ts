@@ -12,6 +12,7 @@ function coerce(body: Record<string, unknown>):
   const FIELDS = [
     'description', 'quantity', 'unit_rate', 'item_type', 'date',
     'discount_percentage', 'discount_reason', 'applies_to_debt', 'client_pays',
+    'recurring',
   ] as const
 
   const provided = FIELDS.filter((field) => body[field] !== undefined)

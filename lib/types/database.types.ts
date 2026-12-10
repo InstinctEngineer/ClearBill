@@ -65,6 +65,7 @@ export interface Database {
           discount_reason: string | null
           applies_to_debt: boolean
           client_pays: boolean
+          recurring: boolean
           created_at: string
         }
         Insert: {
@@ -79,6 +80,7 @@ export interface Database {
           discount_reason?: string | null
           applies_to_debt?: boolean
           client_pays?: boolean
+          recurring?: boolean
           created_at?: string
         }
         Update: {
@@ -93,6 +95,7 @@ export interface Database {
           discount_reason?: string | null
           applies_to_debt?: boolean
           client_pays?: boolean
+          recurring?: boolean
         }
       }
       receipts: {

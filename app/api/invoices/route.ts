@@ -2,6 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { enhanceInvoice } from '@/lib/utils/calculations'
 import type { Invoice, LineItem } from '@/lib/types/database.types'
+import { recurringCopies } from '@/lib/lineItems'
+
+type Supabase = Awaited<ReturnType<typeof createClient>>
 
 /**
  * GET /api/invoices
@@ -158,12 +161,68 @@ export async function POST(request: Request) {
       }, { status: 500 })
     }
 
+    const lineItems = await carryRecurringItems(supabase, invoice as Invoice)
+
     // Return enhanced invoice
-    const enhanced = enhanceInvoice(invoice as Invoice, [])
+    const enhanced = enhanceInvoice(invoice as Invoice, lineItems)
     return NextResponse.json(enhanced, { status: 201 })
 
   } catch (error) {
     console.error('Unexpected error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
+}
+
+/**
+ * Copy the recurring line items from the client's latest earlier invoice onto
+ * a newly created one.
+ *
+ * Only the latest invoice is consulted, so unticking Repeat there stops an
+ * item from carrying forward. Clients match case-insensitively and ignoring
+ * surrounding spaces, since the client name is typed freely. A failure here
+ * leaves the invoice in place without the copies rather than failing the
+ * create.
+ */
+async function carryRecurringItems(supabase: Supabase, invoice: Invoice): Promise<LineItem[]> {
+  const client = invoice.client.trim().replace(/[\\%_]/g, (c) => `\\${c}`)
+
+  const { data: previous, error: previousError } = await supabase
+    .from('invoices')
+    .select('id')
+    .ilike('client', client)
+    .neq('id', invoice.id)
+    .order('date', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (previousError || !previous) {
+    if (previousError) console.error('Error finding previous invoice:', previousError)
+    return []
+  }
+
+  const { data: items, error: itemsError } = await supabase
+    .from('line_items')
+    .select('*')
+    .eq('invoice_id', previous.id)
+    .eq('recurring', true)
+
+  if (itemsError) {
+    console.error('Error fetching recurring line items:', itemsError)
+    return []
+  }
+
+  const copies = recurringCopies(items as LineItem[], invoice.id, invoice.date)
+  if (copies.length === 0) return []
+
+  const { data: inserted, error: insertError } = await supabase
+    .from('line_items')
+    .insert(copies)
+    .select()
+
+  if (insertError) {
+    console.error('Error copying recurring line items:', insertError)
+    return []
+  }
+  return inserted as LineItem[]
 }
