@@ -168,6 +168,7 @@ export default function LineItemGrid({
           <p><strong>Tab</strong> moves across, <strong>Enter</strong> and the <strong>arrow keys</strong> move down and up, <strong>Esc</strong> leaves the cell.</p>
           <p><strong>Paste a block from Excel</strong> into any cell and it fills that many rows, starting at the column you pasted into.</p>
           <p>The empty row at the top is always ready for the next entry.</p>
+          <p>Tick <strong>Repeat</strong> on a row and it is added to the next invoice you create for this client, dated to that invoice.</p>
         </div>
       )}
 
@@ -201,6 +202,7 @@ export default function LineItemGrid({
                 <th
                   key={column.key}
                   scope="col"
+                  title={column.hint}
                   className={`${column.width} bg-gray-50 dark:bg-gray-900/40 px-2 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 ${
                     column.kind === 'check' ? 'text-center' : ''
                   }`}

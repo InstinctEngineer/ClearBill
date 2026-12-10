@@ -167,7 +167,7 @@ export default function NewInvoicePage() {
               Next Steps
             </h3>
             <p className="text-sm text-blue-700 dark:text-blue-400">
-              After creating the invoice, you'll be able to add line items (labor, hardware, other costs) and upload receipt files.
+              After creating the invoice, you'll be able to add line items (labor, hardware, other costs) and upload receipt files. Items marked Repeat on this client's latest invoice are added automatically.
             </p>
           </div>
         </div>

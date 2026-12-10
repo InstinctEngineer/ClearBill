@@ -1,4 +1,4 @@
-import type { LineItemInsert } from '@/lib/types/database.types'
+import type { LineItem, LineItemInsert } from '@/lib/types/database.types'
 import { parseDateOnly, toDateOnly } from '@/lib/utils/dates'
 
 export const ITEM_TYPES = ['LABOR', 'HARDWARE', 'OTHER'] as const
@@ -52,6 +52,7 @@ export function parseLineItem(
       discount_reason: reason ? String(reason).trim() || null : null,
       applies_to_debt: Boolean(body.applies_to_debt),
       client_pays: body.client_pays === undefined ? true : Boolean(body.client_pays),
+      recurring: Boolean(body.recurring),
     },
   }
 }
@@ -61,4 +62,25 @@ function normalizeDate(value: unknown): string | null {
   if (!value) return null
   const parsed = parseDateOnly(String(value).trim())
   return Number.isNaN(parsed.getTime()) ? null : toDateOnly(parsed)
+}
+
+/**
+ * Copies of an invoice's recurring line items for a new invoice.
+ *
+ * Each copy is dated to the new invoice and stays recurring, so it carries on
+ * to the invoice after that until it is unticked.
+ */
+export function recurringCopies(
+  items: readonly LineItem[],
+  invoiceId: number,
+  invoiceDate: string
+): LineItemInsert[] {
+  return items
+    .filter((item) => item.recurring)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped so the database assigns fresh ones
+    .map(({ id, created_at, ...item }) => ({
+      ...item,
+      invoice_id: invoiceId,
+      date: invoiceDate,
+    }))
 }
