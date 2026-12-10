@@ -6,6 +6,7 @@
  */
 import { AlertTriangle, Info } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/calculations'
+import { ALL_YEARS, yearFilterLabel, type YearFilter } from '@/lib/yearFilter'
 
 export function Section({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -109,30 +110,36 @@ export function FlagGroups<F extends { severity: 'action' | 'review' | 'info'; c
   )
 }
 
-/** One tab per year, newest first as given. */
-export function YearTabs({ years, selected, onSelect, label }: {
+/**
+ * One tab per year, newest first as given. Pass `onSelectAll` to add an
+ * "All years" tab after them; it is selected when `selected` is 'all'.
+ */
+export function YearTabs({ years, selected, onSelect, onSelectAll, label }: {
   years: number[]
-  selected: number | null
+  selected: YearFilter | null
   onSelect: (year: number) => void
+  onSelectAll?: () => void
   label: string
 }) {
   if (years.length === 0) return null
+  const tabs: { key: YearFilter; onClick: () => void }[] = years.map((year) => ({ key: year, onClick: () => onSelect(year) }))
+  if (onSelectAll) tabs.push({ key: ALL_YEARS, onClick: onSelectAll })
   return (
     <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label={label}>
-      {years.map((candidate) => (
+      {tabs.map(({ key, onClick }) => (
         <button
-          key={candidate}
+          key={key}
           role="tab"
-          aria-selected={candidate === selected}
+          aria-selected={key === selected}
           type="button"
-          onClick={() => onSelect(candidate)}
+          onClick={onClick}
           className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-            candidate === selected
+            key === selected
               ? 'bg-blue-600 border-blue-600 text-white'
               : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
           }`}
         >
-          {candidate}
+          {yearFilterLabel(key)}
         </button>
       ))}
     </div>

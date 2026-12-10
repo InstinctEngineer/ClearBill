@@ -35,3 +35,7 @@ test('totals are scoped to one year and skip waived invoices', () => {
     unpaidCount: 1, unpaidAmount: 300, overdueCount: 0, overdueAmount: 0,
   })
 })
+
+test("'all' is an explicit opt-in that returns every year", () => {
+  assert.deepEqual(invoicesForYear(invoices, 'all').map((i) => i.id), [1, 2, 3, 4, 5])
+})

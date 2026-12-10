@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Navigation from '@/components/Navigation'
 import { Plus, FileText, Trash2, CheckCircle } from 'lucide-react'
-import { formatCurrency, formatDate } from '@/lib/utils/calculations'
+import { formatDate } from '@/lib/utils/calculations'
 import type { InvoiceWithDetails } from '@/lib/types/database.types'
 import { Stat, YearTabs } from '@/components/ReportUI'
 import { invoiceYears, invoicesForYear, summarizeInvoices } from '@/lib/invoiceYears'
+import { useShowAmounts } from '@/lib/hooks/useShowAmounts'
+import AmountsToggle from '@/components/AmountsToggle'
 
 const THIS_YEAR = new Date().getFullYear()
 
@@ -18,6 +20,7 @@ export default function InvoicesPage() {
   const [sortBy, setSortBy] = useState<'date' | 'due_date'>('date')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
   const [year, setYear] = useState(THIS_YEAR)
+  const { shown, toggle, money } = useShowAmounts()
 
   useEffect(() => {
     fetchInvoices()
@@ -98,25 +101,28 @@ export default function InvoicesPage() {
       <div className="flex-1 md:pl-64">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-              Invoices
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Manage your invoices and track payments
-            </p>
+          <div className="mb-8 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                Invoices
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage your invoices and track payments
+              </p>
+            </div>
+            <AmountsToggle shown={shown} onToggle={toggle} />
           </div>
 
           <YearTabs years={years} selected={year} onSelect={setYear} label="Invoice year" />
 
           {/* Stats for the selected year only */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Stat accent label={`Billed in ${year}`} value={formatCurrency(summary.billed)}
+            <Stat accent label={`Billed in ${year}`} value={money(summary.billed)}
               note={`${summary.count} invoice${summary.count === 1 ? '' : 's'}`} />
-            <Stat label="Tax set aside" value={formatCurrency(summary.taxSetAside)} note={`On ${year} invoices`} />
-            <Stat label="Unpaid" value={formatCurrency(summary.unpaidAmount)}
+            <Stat label="Tax set aside" value={money(summary.taxSetAside)} note={`On ${year} invoices`} />
+            <Stat label="Unpaid" value={money(summary.unpaidAmount)}
               note={`${summary.unpaidCount} invoice${summary.unpaidCount === 1 ? '' : 's'}`} />
-            <Stat label="Overdue" value={formatCurrency(summary.overdueAmount)}
+            <Stat label="Overdue" value={money(summary.overdueAmount)}
               note={`${summary.overdueCount} invoice${summary.overdueCount === 1 ? '' : 's'}`} />
           </div>
 
@@ -229,10 +235,10 @@ export default function InvoicesPage() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                            {formatCurrency(invoice.total)}
+                            {money(invoice.total)}
                           </div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            Tax: {formatCurrency(invoice.tax_set_aside)}
+                            Tax: {money(invoice.tax_set_aside)}
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">

@@ -6,18 +6,18 @@
  * list and its totals line up with a single tax year.
  */
 import { yearOfDateOnly } from './utils/dates'
+import { matchesYear, yearList, type YearFilter } from './yearFilter'
 
 type Dated = { date: string }
 
 /** Years with invoices, newest first, always including `alwaysInclude` (e.g. this year). */
 export function invoiceYears(invoices: Dated[], ...alwaysInclude: number[]): number[] {
-  const years = new Set([...invoices.map((invoice) => yearOfDateOnly(invoice.date)), ...alwaysInclude])
-  return [...years].sort((a, b) => b - a)
+  return yearList(invoices.map((invoice) => yearOfDateOnly(invoice.date)), ...alwaysInclude)
 }
 
-/** Invoices whose billing period falls in `year`, order preserved. */
-export function invoicesForYear<T extends Dated>(invoices: T[], year: number): T[] {
-  return invoices.filter((invoice) => yearOfDateOnly(invoice.date) === year)
+/** Invoices whose billing period falls in `year` (or every invoice for 'all'), order preserved. */
+export function invoicesForYear<T extends Dated>(invoices: T[], year: YearFilter): T[] {
+  return invoices.filter((invoice) => matchesYear(yearOfDateOnly(invoice.date), year))
 }
 
 type Summable = { total: number; tax_set_aside: number; paid: boolean; waived?: boolean | null; days_overdue: number }
