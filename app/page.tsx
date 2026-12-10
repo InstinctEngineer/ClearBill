@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Navigation from '@/components/Navigation'
-import { Plus, FileText, Download, Trash2, DollarSign, AlertCircle, CheckCircle } from 'lucide-react'
+import { Plus, FileText, Trash2, CheckCircle } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils/calculations'
 import type { InvoiceWithDetails } from '@/lib/types/database.types'
+import { Stat, YearTabs } from '@/components/ReportUI'
+import { invoiceYears, invoicesForYear, summarizeInvoices } from '@/lib/invoiceYears'
+
+const THIS_YEAR = new Date().getFullYear()
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<InvoiceWithDetails[]>([])
@@ -13,6 +17,7 @@ export default function InvoicesPage() {
   const [filter, setFilter] = useState<'all' | 'paid' | 'unpaid'>('all')
   const [sortBy, setSortBy] = useState<'date' | 'due_date'>('date')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
+  const [year, setYear] = useState(THIS_YEAR)
 
   useEffect(() => {
     fetchInvoices()
@@ -81,8 +86,10 @@ export default function InvoicesPage() {
     return colors[status] || 'bg-gray-100 text-gray-800'
   }
 
-  const unpaidInvoices = invoices.filter(inv => !inv.paid && !inv.waived)
-  const overdueInvoices = unpaidInvoices.filter(inv => inv.days_overdue > 0)
+  // Keep the selected year listed even when the paid/unpaid filter empties it.
+  const years = useMemo(() => invoiceYears(invoices, THIS_YEAR, year), [invoices, year])
+  const visible = useMemo(() => invoicesForYear(invoices, year), [invoices, year])
+  const summary = useMemo(() => summarizeInvoices(visible), [visible])
 
   return (
     <div className="flex h-full">
@@ -100,43 +107,17 @@ export default function InvoicesPage() {
             </p>
           </div>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Invoices</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
-                    {invoices.length}
-                  </p>
-                </div>
-                <FileText className="h-10 w-10 text-blue-600 dark:text-blue-400" />
-              </div>
-            </div>
+          <YearTabs years={years} selected={year} onSelect={setYear} label="Invoice year" />
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Unpaid</p>
-                  <p className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
-                    {unpaidInvoices.length}
-                  </p>
-                </div>
-                <AlertCircle className="h-10 w-10 text-orange-600 dark:text-orange-400" />
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Overdue</p>
-                  <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-                    {overdueInvoices.length}
-                  </p>
-                </div>
-                <DollarSign className="h-10 w-10 text-red-600 dark:text-red-400" />
-              </div>
-            </div>
+          {/* Stats for the selected year only */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <Stat accent label={`Billed in ${year}`} value={formatCurrency(summary.billed)}
+              note={`${summary.count} invoice${summary.count === 1 ? '' : 's'}`} />
+            <Stat label="Tax set aside" value={formatCurrency(summary.taxSetAside)} note={`On ${year} invoices`} />
+            <Stat label="Unpaid" value={formatCurrency(summary.unpaidAmount)}
+              note={`${summary.unpaidCount} invoice${summary.unpaidCount === 1 ? '' : 's'}`} />
+            <Stat label="Overdue" value={formatCurrency(summary.overdueAmount)}
+              note={`${summary.overdueCount} invoice${summary.overdueCount === 1 ? '' : 's'}`} />
           </div>
 
           {/* Filters and Actions */}
@@ -190,16 +171,16 @@ export default function InvoicesPage() {
               <div className="p-12 text-center text-gray-500 dark:text-gray-400">
                 Loading invoices...
               </div>
-            ) : invoices.length === 0 ? (
+            ) : visible.length === 0 ? (
               <div className="p-12 text-center">
                 <FileText className="h-12 w-12 mx-auto text-gray-400 dark:text-gray-600 mb-4" />
-                <p className="text-gray-500 dark:text-gray-400 mb-4">No invoices found</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-4">No invoices found for {year}</p>
                 <Link
                   href="/invoices/new"
                   className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
                 >
                   <Plus className="h-5 w-5 mr-2" />
-                  Create Your First Invoice
+                  New Invoice
                 </Link>
               </div>
             ) : (
@@ -228,7 +209,7 @@ export default function InvoicesPage() {
                     </tr>
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    {invoices.map((invoice) => (
+                    {visible.map((invoice) => (
                       <tr key={invoice.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Link href={`/invoices/${invoice.id}`} className="hover:text-blue-600 dark:hover:text-blue-400">
